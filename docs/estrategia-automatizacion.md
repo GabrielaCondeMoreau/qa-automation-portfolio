@@ -222,3 +222,186 @@ aquello?"*, la respuesta tiene que ser una razón escrita, no *"lo puso la IA"* 
 Este archivo es **vivo**: se revisa cuando el producto cambia, cuando cambia el equipo o cuando una
 decisión envejece. Una estrategia de hace seis meses que nadie tocó no es una estrategia: es un
 documento.
+
+---
+
+## 10. Proyecto final · Registro de estudiantes (`/registro`)
+
+> Sección exclusiva del proyecto final. No reemplaza las secciones 1 a 9.
+> **Estado:** estrategia aprobada por la QA el 2026-12-11 · **firma pendiente**.
+
+### 10.1 · Fuentes
+
+| Fuente | Qué aporta |
+|---|---|
+| `https://playground.calidadsinhumo.com/documentacion` · módulo 1 | REQ-R01 a REQ-R07 |
+| `docs/HU-registro.md` | criterios CA1 a CA7 y notas del equipo |
+| `reports/bugs-registro.md` | REG-01 (REQ-R06) y el `201 Created` observado |
+| `docs/contrato-api.md` §0 | `POST /api/register`: payload, tipos y `201` **observados** el 2026-12-11, no contractuales |
+| `docs/mapa-selectores.md` | locators del formulario comprobados en el DOM real |
+
+### 10.2 · Contexto
+
+- **Cada cuánto se ejecutan las regresiones:** en cada versión (indicado por la QA el 2026-12-11).
+- **Qué va a cambiar en el producto:** SIN CONTEXTO.
+- **Qué datos de prueba se pueden preparar:** emails ficticios únicos generados en cada ejecución,
+  bajo el dominio reservado `example.com` (decidido por la QA el 2026-12-11).
+- **Qué datos se pueden resetear o borrar después:** SIN CONTEXTO.
+- **Consigna del proyecto final:** E2E, cuatro tests de API y un test integrado, obligatorios.
+  Accesibilidad es opcional y queda fuera.
+
+### 10.3 · Riesgo principal
+
+Registro es la puerta de entrada: si el alta válida falla, nadie llega al login ni a los cursos, y si
+acepta datos inválidos o duplicados se crean cuentas corruptas (REQ-R01, REQ-R07). Además hay un defecto
+conocido: tras el alta el formulario conserva los datos del registro anterior, contraseña incluida
+(REG-01, REQ-R06).
+
+### 10.4 · Backlog de Registro
+
+> Frec = 3 en todas las filas: las regresiones se ejecutan en cada versión.
+> Estab y Mant quedan `SIN CONTEXTO` hasta completar 10.2.
+> Riesgo 3 = acceso, datos o seguridad · Riesgo 2 = molesta, pero se puede seguir trabajando.
+
+| # | Candidato | Fuente | Capa | Frec | Estab | Riesgo | Mant | Total | Zona | Decisión (mía) | Razón (mía) | Qué cambiaría mi decisión |
+|---|---|---|---|---:|---|---:|---|---|---|---|---|---|
+| R1 | Alta con los cuatro campos válidos se completa | REQ-R01 · REQ-R06 · REG-01 | E2E | 3 | SIN CONTEXTO | 3 | SIN CONTEXTO | 6 + ? (8–12) | 🟡–🟢 | AUTOMATIZAR YA (2026-12-12; antes: AUTOMATIZAR DESPUÉS DE mapear la confirmación del alta en el DOM real) | Es la puerta de entrada: si el alta válida falla, nadie llega al login ni a los cursos. Es el único camino feliz por pantalla de la suite. Condición cumplida el 2026-12-12: confirmación del alta verificada en el DOM real | Si producto anuncia un rediseño del formulario: Estab baja y se revisa antes de escribirlo |
+| R7 | Tras el alta, los cuatro campos quedan vacíos | REQ-R06 · REG-01 | E2E | 3 | SIN CONTEXTO | 2 | SIN CONTEXTO | 5 + ? (7–11) | 🟡–🟢 | AUTOMATIZAR YA para reproducir REG-01 (2026-12-12; antes: AUTOMATIZAR DESPUÉS DE reproducir REG-01 con Playwright). `test.fail()` vinculado a REG-01 solo después de reproducir el fallo con Playwright | Hay un bug abierto contra esta regla y el formulario conserva la contraseña. El test documenta el defecto y avisa cuando se arregle. La reproducción con Playwright es condición para usar `test.fail()`, no para implementar el test | Si Playwright no reproduce REG-01, no se marca `test.fail()`: se revisa el reporte. Si REG-01 se arregla, se quita `test.fail()` |
+| R2 | Falta el campo `name` → rechazo `4xx` | REQ-R01 | API | 3 | SIN CONTEXTO | 3 | SIN CONTEXTO | 6 + ? (8–12) | 🟡–🟢 | AUTOMATIZAR YA | Una cuenta sin un dato obligatorio es un dato corrupto. Por API se omite un solo campo de forma controlada | Si producto aclara que la API no tiene que validar REQ-R01: se reclasifica como hallazgo sin fuente |
+| R4 | Email `usuario@` / `usuario` → rechazo `4xx` | REQ-R03 | API | 3 | SIN CONTEXTO | 2 | SIN CONTEXTO | 5 + ? (7–11) | 🟡–🟢 | AUTOMATIZAR YA | La spec da los dos valores inválidos textuales; por API se prueban sin pasar por el formulario | Lo mismo que R2 |
+| R5 | Contraseña de 7 y 65 → rechazo `4xx`; de 8 y 64 → alta | REQ-R04 | API | 3 | SIN CONTEXTO | 3 | SIN CONTEXTO | 6 + ? (8–12) | 🟡–🟢 | AUTOMATIZAR YA | La spec fija los cuatro valores y dice «inclusive». La longitud mínima protege la cuenta | Lo mismo que R2 |
+| R6 | Edad 15 y 100 → rechazo `4xx`; 16 y 99 → alta | REQ-R05 | API | 3 | SIN CONTEXTO | 2 | SIN CONTEXTO | 5 + ? (7–11) | 🟡–🟢 | AUTOMATIZAR YA | Rango con «inclusive» escrito: los cuatro extremos tienen resultado esperado | Lo mismo que R2 |
+| R8 | Un email ya existente no se puede registrar | REQ-R07 | Integrado (preparación por API, intento por UI) | 3 | SIN CONTEXTO | 3 | SIN CONTEXTO | 6 + ? (8–12) | 🟡–🟢 | AUTOMATIZAR YA, con alcance limitado al duplicado **dentro de la misma sesión** (2026-12-13; antes: AUTOMATIZAR DESPUÉS DE mapear la señal de rechazo en el DOM real) | Dos cuentas con el mismo email dejan datos y acceso en conflicto. Es el test integrado que pide la consigna. Condición cumplida el 2026-12-13: señal de rechazo verificada en el DOM real. La preparación por API comparte la sesión con la UI porque, entre sesiones distintas, el duplicado no se rechaza (AMBIGÜEDAD_DE_LA_FUENTE, pendiente de producto) | Si producto aclara que «el sistema» de CA7 es global: el comportamiento entre sesiones pasa a candidato a bug y se revisa el alcance. Si la UI deja de mostrar una señal de rechazo comprobable: se replantea la capa |
+| R3 | Nombre de 2 y 50 caracteres | REQ-R02 | — | 3 | SIN CONTEXTO | 2 | SIN CONTEXTO | 5 + ? (7–11) | 🟡–🟢 | AUTOMATIZAR DESPUÉS DE que producto confirme si 2 y 50 están incluidos | REQ-R02 no dice si incluye los extremos; elegir una lectura sería inventar el resultado esperado | La respuesta de producto sobre la inclusividad |
+
+**Justificación de los puntajes:**
+
+- **Frecuencia = 3:** las regresiones se ejecutan en cada versión, que es el 3 de la escala.
+- **Riesgo = 3:**
+  - R1: si el alta válida falla, nadie entra al producto (acceso).
+  - R2: se crean cuentas con campos que faltan (datos).
+  - R5: la longitud mínima protege la cuenta (seguridad).
+  - R8: dos cuentas con el mismo email dejan datos y acceso en conflicto.
+- **Riesgo = 2:**
+  - R3, R4 y R6: el dato queda fuera de regla, pero la cuenta se puede usar.
+  - R7: severidad «Media» propuesta en REG-01.
+- **Estabilidad y Mantenimiento:** `SIN CONTEXTO`. Falta saber qué parte del producto va a cambiar
+  y si los datos se pueden resetear. Además, la confirmación y el rechazo en la UI todavía no están
+  mapeados. Los emails únicos por ejecución resuelven cómo se preparan los datos, pero no alcanzan
+  para puntuar Mant.
+
+**Directrices de la QA del 2026-12-11** (ya trasladadas a las columnas de la tabla):
+
+- R1, R2, R4, R5, R6 y R8 seleccionados para automatización, repartidos entre UI y API sin duplicar
+  reglas.
+- R7 se automatiza por REG-01 y se marca con `test.fail()` vinculado a REG-01 **únicamente después de
+  reproducir el fallo con Playwright**.
+- R3 se posterga hasta confirmar si los extremos 2 y 50 están incluidos.
+- Accesibilidad queda fuera por ser opcional en la consigna.
+- En R2, el campo obligatorio ausente es `name`.
+- Los rechazos por API exigen un `4xx`, como criterio de QA adoptado para esta suite (10.6).
+- Emails ficticios únicos en cada ejecución.
+
+**Cambio de decisión de la QA del 2026-12-12** (R1 y R7; puntajes sin cambios):
+
+- **R1 → AUTOMATIZAR YA.** La condición se cumplió: un alta enviada una vez con datos ficticios
+  (`Ana Perez`, email único `@example.com`, `pepito123`, `25`) mostró un único
+  `<div data-testid="register-success">` sin rol ni etiqueta accesible, y `POST /api/register` → `201`.
+- **R7 → AUTOMATIZAR YA para reproducir REG-01.** La reproducción con Playwright es condición para
+  usar `test.fail()`, no para implementar el test. En esa misma alta los cuatro campos conservaron sus
+  valores (observación manual con Playwright, no todavía con el test).
+- Para este proyecto, la sección 10.4 es el backlog autorizado de Registro.
+
+**Cambio de decisión de la QA del 2026-12-13** (R8; puntajes sin cambios; REQ-R07 sin cambios):
+
+- **R8 → AUTOMATIZAR YA, alcance: misma sesión.** La señal de rechazo se verificó en el DOM real:
+  `<p data-testid="register-email-error">`, sin rol ni `aria-describedby`, con `POST /api/register` → `422`.
+- **Por qué se limita el alcance.** Inspección con Playwright del 2026-12-13: `POST /api/register`
+  devuelve la cookie `ash_session`, y el duplicado solo se rechaza dentro de esa sesión. Alta por API
+  sin cookie y reintento por UI en un contexto nuevo → `201` y confirmación de alta; API → API en
+  contextos distintos → `201`; misma sesión (API → API, UI → UI o API → UI con la cookie) → `422`.
+- **Decisión:** la preparación usa `page.request`, que comparte cookies con el navegador. No se asume
+  que compartir `ash_session` implique que la persona esté autenticada.
+- **Comportamiento entre sesiones:** `AMBIGÜEDAD_DE_LA_FUENTE`. CA7 dice «un email que ya existe en el
+  sistema» y no define si «el sistema» es global o por sesión. Pendiente de producto
+  (`docs/casos-registro.md` P-14); no se reporta
+  como bug hasta tener la respuesta.
+
+### 10.5 · Reparto por capa
+
+| Capa | Candidatos | Por qué en esa capa |
+|---|---|---|
+| E2E (UI) | R1, R7 | el camino feliz y la limpieza del formulario solo existen en la pantalla |
+| API (4 tests) | R2, R4, R5, R6 | reglas por valor: cada valor se prueba una sola vez, sin pasar por el formulario |
+| Integrado (1 test) | R8 | necesita un email existente: se crea por API y se intenta repetir por UI, compartiendo la sesión (decisión de la QA, 2026-12-13) |
+
+Ninguna regla se verifica en dos capas.
+
+### 10.6 · Criterio de rechazo en los tests negativos de API
+
+**Límite de la spec:** la especificación **no establece** que `POST /api/register` aplique las mismas
+validaciones que la UI. REQ-R01 a REQ-R07 son reglas del formulario, y no existe para registro un
+equivalente de REQ-C06. Los tests de API verifican una expectativa derivada de los REQ-R, no una regla
+contractual de la API. Si la API acepta lo que el formulario rechaza, la QA decide si se reporta como
+bug o como hallazgo sin fuente.
+
+**Criterio adoptado para esta suite:** un rechazo por API se acepta solo si el status es `4xx`. Es un
+**criterio de QA**, no un requisito contractual: ningún REQ define códigos para el registro.
+
+**No se espera un código concreto dentro de `4xx` ni ningún mensaje de error:** ningún REQ los define
+y no hay errores observados (`docs/contrato-api.md` §0).
+
+| Status recibido | Cómo se lee |
+|---|---|
+| `2xx` | el alta **no** fue rechazada → el test falla |
+| `4xx` | rechazo aceptado según el criterio de esta suite |
+| `5xx` | **no** cuenta como rechazo funcional: es un fallo del servidor → el test falla y se clasifica aparte |
+| otro | no es un rechazo aceptado → el test falla |
+
+**Datos de cada caso:**
+
+- **R2:** payload válido sin la clave `name`.
+- **R2, R4, R5 y R6:** emails ficticios únicos por ejecución (10.2), para que un rechazo no se
+  confunda con un email duplicado (REQ-R07).
+
+### 10.7 · Pendientes antes de implementar
+
+- Mapear en el DOM real la confirmación del alta (R1, R7). Hoy no está en `docs/mapa-selectores.md`.
+- ~~Mapear en el DOM real la señal de rechazo en la UI (R8).~~ Cumplido el 2026-12-13:
+  `register-email-error`, observado en un duplicado dentro de la misma sesión (`pages/registro.page.ts`,
+  `reports/pom-agent-report.md`). Tampoco está en `docs/mapa-selectores.md`.
+- Reproducir REG-01 con Playwright. Solo si se reproduce, R7 se marca con `test.fail()` vinculado a
+  REG-01.
+
+### 10.8 · Alcance
+
+**Entra:** R1, R2, R4, R5, R6, R7 y R8, en las capas de 10.5.
+
+**Queda fuera:**
+
+| Qué | Por qué | Qué se hace en su lugar |
+|---|---|---|
+| R3 · límites del nombre | no se sabe si 2 y 50 están incluidos (REQ-R02) | se pregunta a producto y se reevalúa con la respuesta |
+| Accesibilidad | opcional en la consigna del proyecto final | — |
+| Textos de los mensajes de error | producto no los definió (`docs/HU-registro.md`) | se verifica el rechazo por status `4xx` (10.6) |
+| Códigos HTTP de error concretos dentro de `4xx` | ningún REQ los define | ídem |
+
+**Lo que la suite no demuestra:**
+
+- que no haya otros valores inválidos aceptados, fuera de los probados;
+- que la UI valide por sí sola R2 a R6 (se prueban solo por API);
+- que la cuenta no exista tras un rechazo por API: el `4xx` es la única evidencia;
+- que la API deba aplicar esas validaciones: la spec no lo establece (10.6);
+- el rechazo de un email duplicado entre sesiones distintas: R8 cubre solo la misma sesión, y si
+  REQ-R07 aplica de forma global está pendiente de producto (`docs/casos-registro.md` P-14);
+- cómo se guarda la contraseña ni la persistencia del alta;
+- el comportamiento con dos altas simultáneas del mismo email;
+- el comportamiento en navegadores no configurados.
+
+### 10.9 · Firma
+
+- **Firmo yo:** Gabriela Conde Moreau.
+- **Fecha:** 2026-12-12
+- **Filas firmadas:** _8__ de 8
+- **Quién propuso los puntajes:** `.agents/skills/priorizar-automatizacion` · corrida del 2026-12-11
+- **Lo que no firmo todavía, y qué dato me falta:** los puntajes de Estabilidad y Mantenimiento por falta de contexto, y la inclusividad de los límites de REQ-R02.

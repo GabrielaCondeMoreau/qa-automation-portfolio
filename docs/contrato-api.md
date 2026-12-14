@@ -45,11 +45,39 @@
 | GET    | `/api/courses`  | **observación en Network** — REQ-C01 define qué muestra el catálogo, no el endpoint que lo alimenta | listar cursos con cupos y prerequisitos          |
 | GET    | `/api/auth/me`  | **observación en Network** — no está documentado                                                    | quién es la sesión actual                        |
 | GET    | `/api/progress` | **observación en Network** — no está documentado                                                    | inscripciones y progreso                         |
+| POST   | `/api/register` | **observación en Network** (2026-12-11) — REQ-R01 a REQ-R07 definen el formulario, no el endpoint   | alta de estudiante desde `/registro`             |
 
 
-> **Ya hay una lección acá.** De los cinco endpoints que existen, **la documentación nombra dos**.
-> Los otros tres aparecieron mirando la pestaña Network mientras alguien usaba la aplicación. Un
+> **Ya hay una lección acá.** De los seis endpoints que existen, **la documentación nombra dos**.
+> Los otros cuatro aparecieron mirando la pestaña Network mientras alguien usaba la aplicación. Un
 > contrato dado casi nunca cubre toda la superficie real: cubre lo que alguien se acordó de escribir.
+
+**`POST /api/register` — documentado vs. observado** (agregado por QA el 2026-12-11)
+
+| | Documentado | Observado |
+|---|---|---|
+| Fuente | documentación · módulo 1, REQ-R01 a REQ-R07 (reglas del **formulario** `/registro`) | inspección manual con Chrome DevTools → Network, 2026-12-11 |
+| Endpoint | **no lo nombra** | `POST /api/register`, disparado al enviar el formulario |
+| Body de la request | **no lo define** | JSON con `name`, `email`, `password` y `age`, los cuatro como **string** (ejemplo abajo) |
+| Status | **no lo define** | `201 Created` en un alta válida (ver `reports/bugs-registro.md`, REG-01) |
+| Body de la respuesta | SIN FUENTE | SIN FUENTE (no se registró) |
+| Respuestas de error | SIN FUENTE | SIN FUENTE (no observadas) |
+| Validaciones en la API | **no lo establece**: REQ-R01 a REQ-R07 son reglas del formulario; a diferencia de REQ-C06 para inscripción, ningún REQ dice que la API aplique las mismas validaciones que la UI | SIN FUENTE (no observadas) |
+
+Payload observado en Chrome DevTools → Network el 2026-12-11 (datos ficticios):
+
+```json
+{
+  "name": "Pepe Diaz",
+  "email": "pepe.qa.20261211.01@example.com",
+  "password": "pepito123",
+  "age": "25"
+}
+```
+
+> El esquema, los tipos y el `201` son **observaciones con fecha**, no promesas del contrato: ningún
+> REQ fija payload, tipos ni códigos HTTP para el registro. Un test que los use debe citarlos como
+> observados. Que `age` viaje como string es lo que se vio, no una regla.
 
 Rutas que **no existen** aunque aparezcan en materiales viejos: `/api/reservas`, `/api/perfil`,
 `/api/users`. Las tres devuelven `404`.
